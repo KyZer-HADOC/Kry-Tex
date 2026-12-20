@@ -10,7 +10,7 @@
     "dev": "npm run build && electron .",
     "build": "vite build",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
     "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check src/voice.js && node --check src/app.js"
   },
   "dependencies": {
