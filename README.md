@@ -1,6 +1,6 @@
 # Kry Tex
 
-Kry Tex is a Windows desktop application for private text chat and voice with friends. It is packaged as an installable Windows `.exe`; it is not a hosted website. The application UI is bundled inside the desktop installer and opens in its own Windows window.
+Kry Tex is a **native Windows desktop application** for private text chat and voice with friends. It is built with Tauri 2 and displays locally packaged app files inside its own Windows window. It is not a website and is not hosted on the user's main site.
 
 ## Features
 
@@ -11,33 +11,42 @@ Kry Tex is a Windows desktop application for private text chat and voice with fr
 - Online/offline friend presence
 - General and Lounge voice rooms, plus direct voice calls
 - Microphone mute and deafen controls
-- Windows notifications and an installable NSIS setup package
+- Native Windows window chrome and NSIS setup installer
+
+## Architecture
+
+- **Desktop shell:** Tauri 2 with Rust
+- **Windows rendering:** Microsoft's installed WebView2 runtime (not a bundled Chromium copy)
+- **UI:** Vanilla JavaScript and CSS bundled into the installer
+- **Backend:** Dedicated Kry Tex Supabase project
+
+The setup uses the WebView2 download bootstrapper. On supported Windows 10/11 systems the runtime is commonly already present; otherwise the installer can download it. The bootstrapper is not bundled into the app, keeping the setup smaller.
 
 ## Supabase setup
 
-1. This repository is connected to a dedicated Kry Tex Supabase project, separate from the KyZer-HADOC main website.
-2. The project database has the three migrations in `supabase/migrations/`. They are applied in timestamp order.
+1. The app uses a dedicated Kry Tex Supabase project, separate from the KyZer-HADOC main website.
+2. The project database migrations are in `supabase/migrations/`.
 3. Email/password authentication is used. Configure email confirmation in Supabase Auth as needed.
 4. The desktop client contains only the project URL and publishable key. Never put a service-role or secret key in this app.
 
-All app tables have Row Level Security enabled. The database changes are isolated from the main website project.
+All app tables have Row Level Security enabled. No database changes are required for the Electron-to-Tauri conversion.
 
 ## Development
 
-Requires Node.js 22 or newer.
+Requires Node.js 22+, Rust stable/MSVC toolchain, Microsoft C++ Build Tools and WebView2.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Build Windows installer:
+Build the Windows setup:
 
 ```bash
 npm run dist:win
 ```
 
-The NSIS setup file is written into `release/`.
+The NSIS installer is written into `src-tauri/target/release/bundle/nsis/`.
 
 ## Private Realtime channels
 

@@ -13,8 +13,7 @@ const state = {
 };
 
 const glyph = {
-  people: '♧', phone: '☎', logout: '↪', close: '×', minimize: '−',
-  maximize: '□', edit: '✎', trash: '⌫', send: '➤'
+  people: '♧', phone: '☎', logout: '↪', edit: '✎', trash: '⌫', send: '➤'
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -116,14 +115,6 @@ function renderAuth(mode = 'login') {
       status, mode === 'register' ? username : null, email, password, error, submit, switcher,
       el('p', { class: 'auth-footer' }, 'Private chats. Clear voices. Nothing extra.')
     )
-  ));
-  addWindowControls(root.firstElementChild);
-}
-function addWindowControls(parent) {
-  parent.append(el('div', { class: 'window-controls' },
-    el('button', { title: 'Minimize', onclick: () => window.desktop?.minimize() }, glyph.minimize),
-    el('button', { title: 'Maximize', onclick: () => window.desktop?.toggleMaximize() }, glyph.maximize),
-    el('button', { class: 'window-close', title: 'Close', onclick: () => window.desktop?.close() }, glyph.close)
   ));
 }
 
@@ -260,15 +251,6 @@ async function inviteToCall(friendId, conversationId) {
 function renderShell() {
   root.replaceChildren();
   const shell = el('div', { class: 'desktop-app' });
-  const topbar = el('div', { class: 'titlebar' },
-    el('div', { class: 'titlebar-brand' }, el('span', { class: 'mini-mark' }, 'K'), el('span', {}, 'Kry Tex')),
-    el('div', { class: 'titlebar-drag' }),
-    el('div', { class: 'window-controls' },
-      el('button', { title: 'Minimize', onclick: () => window.desktop?.minimize() }, glyph.minimize),
-      el('button', { title: 'Maximize', onclick: () => window.desktop?.toggleMaximize() }, glyph.maximize),
-      el('button', { class: 'window-close', title: 'Close', onclick: () => window.desktop?.close() }, glyph.close)
-    )
-  );
   const layout = el('div', { class: 'app-layout' });
   state.sidebar = el('aside', { class: 'sidebar' });
   const main = el('main', { class: 'main-panel' });
@@ -277,7 +259,7 @@ function renderShell() {
   state.mainFooter = el('footer', { class: 'main-footer' });
   main.append(state.mainHeader, state.mainContent, state.mainFooter);
   layout.append(state.sidebar, main);
-  shell.append(topbar, layout);
+  shell.append(layout);
   root.append(shell);
   renderSidebar(); renderMain();
 }

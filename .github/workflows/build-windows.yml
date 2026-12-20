@@ -1,26 +1,38 @@
-name: Build Kry Tex Windows installer
+name: Build and release Kry Tex
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'src/**'
-      - 'electron/**'
+      - 'src-tauri/**'
       - 'assets/**'
       - 'package.json'
       - 'package-lock.json'
       - 'index.html'
       - 'vite.config.js'
       - 'supabase/migrations/**'
+      - '.gitignore'
       - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Create or update a GitHub Release after a successful build
+        type: boolean
+        required: true
+        default: true
+      tag_name:
+        description: Release tag (package version is controlled in package.json)
+        type: string
+        required: true
+        default: v1.1.0
 
 concurrency:
   group: kry-tex-windows-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,16 +44,43 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Node dependencies
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
-      - name: Build Windows installer
+      - name: Generate Kry Tex app icons
+        run: npx tauri icon src-tauri/icons/kry-tex.svg
+      - name: Build lightweight Windows setup
         run: npm run dist:win
-      - name: Upload installer
+      - name: Verify installer and report size
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Tauri NSIS installer was not created." }
+          $sizeMB = [math]::Round($installer.Length / 1MB, 2)
+          Write-Host "Installer: $($installer.Name)"
+          Write-Host "Installer size: $sizeMB MB"
+      - name: Upload Windows setup artifact
         uses: actions/upload-artifact@v4
         with:
           name: Kry-Tex-Windows-Setup
-          path: release/*.exe
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 30
+      - name: Create or update GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release == true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || 'v1.1.0' }}
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Cannot publish: installer file is missing." }
+          gh release view $env:RELEASE_TAG --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG $installer.FullName --clobber
+          } else {
+            gh release create $env:RELEASE_TAG $installer.FullName --title "Kry Tex $($env:RELEASE_TAG)" --notes "Kry Tex 1.1.0 is the lightweight native Windows desktop release. It uses Tauri and the system Microsoft WebView2 runtime; the app UI is packaged locally and is not hosted as a website. Supabase remains the cloud backend for accounts, chats and voice." --target $env:GITHUB_SHA --latest
+          }
