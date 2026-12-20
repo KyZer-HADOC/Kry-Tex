@@ -1,6 +1,6 @@
 {
   "name": "kry-tex",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Kry Tex - lightweight native Windows desktop chat and voice app",

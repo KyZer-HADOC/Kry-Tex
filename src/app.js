@@ -8,6 +8,7 @@ const state = {
   user: null, profile: null, friends: [], incoming: [], outgoing: [],
   conversations: [], members: {}, profiles: {}, online: {}, messages: [],
   activeConversation: null, unread: {}, voiceUsers: [], muted: false, deafened: false,
+  micLevel: 0, voicePeerCount: 0,
   messageChannel: null, typingChannel: null, presenceChannel: null,
   inviteChannel: null, friendshipChannel: null, typingUsers: {}, voice: null
 };
@@ -49,28 +50,39 @@ function toast(message, action) {
 function errorText(error) {
   const message = error?.message || String(error || 'Something went wrong.');
   if (/Invalid login credentials/i.test(message)) return 'Email or password is incorrect.';
+  if (/email not confirmed|email_not_confirmed/i.test(message)) return 'Please confirm your email first. Open the confirmation email, click Confirm email, then return to this Kry Tex app and log in here.';
   if (/User already registered/i.test(message)) return 'That email already has an account. Try logging in.';
   if (/duplicate key|unique constraint/i.test(message)) return 'That username is already taken.';
   return message;
 }
 
 // Authentication
-function renderAuth(mode = 'login') {
+function renderAuth(mode = 'login', notice = null) {
   const email = el('input', { type: 'email', placeholder: 'Email address', autocomplete: 'email', required: true });
+  email.value = notice?.email || '';
   const username = el('input', { type: 'text', placeholder: 'Username (3–24 characters)', autocomplete: 'username', maxlength: 24 });
   const password = el('input', { type: 'password', placeholder: 'Password (at least 8 characters)', autocomplete: mode === 'login' ? 'current-password' : 'new-password' });
-  const error = el('p', { class: 'auth-error', role: 'alert' });
+  const error = el('p', { class: notice?.message ? 'auth-success' : 'auth-error', role: 'alert' }, notice?.message || '');
   const submit = el('button', { class: 'primary-button wide', onclick: submitAuth });
   const switcher = el('button', { class: 'text-button', onclick: () => renderAuth(mode === 'login' ? 'register' : 'login') });
   const status = el('p', { class: 'auth-hint' }, 'A small place to chat and talk with friends.');
+  const guide = el('div', { class: 'auth-guide' },
+    mode === 'login'
+      ? 'This is the Kry Tex app login. If you just confirmed your email in a browser, come back here and sign in with the same email and password. You do not need to use a website.'
+      : 'After creating your account, open the confirmation email and click Confirm email. The browser page is only for verification — return to this Kry Tex app to log in.'
+  );
   function paint() {
     username.hidden = mode === 'login';
-    submit.textContent = mode === 'login' ? 'Log in' : 'Create account';
+    submit.textContent = mode === 'login' ? 'Log in to Kry Tex' : 'Create account';
     switcher.textContent = mode === 'login' ? 'New to Kry Tex? Create an account' : 'Already have an account? Log in';
     status.textContent = mode === 'login' ? 'Welcome back. Your conversations are waiting.' : 'Choose a username your friends can find.';
+    guide.textContent = mode === 'login'
+      ? 'This is the Kry Tex app login. If you just confirmed your email in a browser, come back here and sign in with the same email and password. You do not need to use a website.'
+      : 'After creating your account, open the confirmation email and click Confirm email. The browser page is only for verification — return to this Kry Tex app to log in.';
   }
   async function submitAuth() {
     error.textContent = '';
+    error.className = 'auth-error';
     const mail = email.value.trim().toLowerCase();
     const pass = password.value;
     const name = username.value.trim().toLowerCase();
@@ -94,15 +106,17 @@ function renderAuth(mode = 'login') {
         });
         if (authError) throw authError;
         if (!data.session) {
-          error.className = 'auth-success';
-          error.textContent = 'Account created. Check your email to confirm it, then log in.';
-          submit.disabled = false; submit.textContent = 'Create account';
+          renderAuth('login', {
+            email: mail,
+            message: 'Your account has been created. 1) Open the confirmation email and click Confirm email. 2) When the browser says your email is confirmed, return to this Kry Tex app. 3) Enter your email and password here and click Log in to Kry Tex. Check Spam/Junk if the email is missing.'
+          });
         } else await boot();
       }
     } catch (err) {
       error.textContent = errorText(err);
+      error.className = 'auth-error';
       submit.disabled = false;
-      submit.textContent = mode === 'login' ? 'Log in' : 'Create account';
+      submit.textContent = mode === 'login' ? 'Log in to Kry Tex' : 'Create account';
     }
   }
   password.addEventListener('keydown', event => { if (event.key === 'Enter') submitAuth(); });
@@ -112,12 +126,11 @@ function renderAuth(mode = 'login') {
       el('div', { class: 'brand-mark' }, 'K'),
       el('div', { class: 'brand-title' }, 'Kry Tex'),
       el('h1', { class: 'auth-title' }, mode === 'login' ? 'Welcome back' : 'Create your account'),
-      status, mode === 'register' ? username : null, email, password, error, submit, switcher,
+      status, guide, username, email, password, error, submit, switcher,
       el('p', { class: 'auth-footer' }, 'Private chats. Clear voices. Nothing extra.')
     )
   ));
 }
-
 // Supabase data
 async function loadProfile() {
   const { data, error } = await supabase.from('profiles')
@@ -231,7 +244,7 @@ async function connectCallInvites() {
 async function inviteToCall(friendId, conversationId) {
   const friend = state.profiles[friendId];
   const room = `call-${conversationId}`;
-  const outgoing = supabase.channel(`krytex-calls-${friendId}`, { config: { broadcast: { self: false } } });
+  const outgoing = supabase.channel(`krytex-calls-${friendId}`, { config: { private: true, broadcast: { self: false } } });
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Could not start the call invitation.')), 10000);
     outgoing.subscribe(status => {
@@ -319,6 +332,19 @@ function renderSidebar() {
     ),
     state.voice?.room ? el('div', { class: 'voice-control-card' },
       el('div', { class: 'voice-connected' }, el('span', { class: 'live-dot' }), el('b', {}, state.voice.room.startsWith('call-') ? 'Voice call' : 'Voice connected')),
+      el('div', { class: 'mic-meter-row' },
+        el('small', {}, 'MIC INPUT'),
+        el('div', { class: 'mic-meter' }, el('span', { style: { width: `${state.micLevel}%` } })),
+        el('b', {}, `${state.micLevel}%`)
+      ),
+      el('p', { class: 'mic-meter-help' }, state.muted ? 'Microphone muted' : state.micLevel >= 8 ? 'Microphone is picking up sound' : 'Speak to test your microphone'),
+      el('p', { class: 'voice-link-status' },
+        state.voicePeerCount > 0
+          ? `Audio connected with ${state.voicePeerCount} ${state.voicePeerCount === 1 ? 'person' : 'people'}.`
+          : state.voiceUsers.length
+            ? 'Someone is here. Connecting the audio link…'
+            : 'Waiting for someone to join. Both people must join this room.'
+      ),
       el('div', { class: 'voice-buttons' },
         el('button', { class: state.muted ? 'control-active' : '', title: state.muted ? 'Unmute' : 'Mute', onclick: toggleMute }, state.muted ? 'Mic off' : 'Mic on'),
         el('button', { class: state.deafened ? 'control-active' : '', title: state.deafened ? 'Undeafen' : 'Deafen', onclick: toggleDeafen }, state.deafened ? 'Deafened' : 'Deafen'),
@@ -637,13 +663,14 @@ async function joinVoice(room) {
   if (ok) {
     state.muted = false; state.deafened = false;
     renderSidebar();
-    toast(`Joined ${room.startsWith('call-') ? 'voice call' : `${room} voice room`}.`);
+    toast(`Joined ${room.startsWith('call-') ? 'voice call' : `${room} voice room`}. Speak now and check the Mic Input meter.`);
   }
 }
 async function leaveVoice() {
   if (!state.voice?.room) return;
   await state.voice.leave();
   state.voiceUsers = []; state.muted = false; state.deafened = false;
+  state.micLevel = 0; state.voicePeerCount = 0;
   renderSidebar(); toast('Left voice.');
 }
 function toggleMute() {
@@ -667,6 +694,7 @@ async function logout() {
     if (state[key]) { try { await supabase.removeChannel(state[key]); } catch {} state[key] = null; }
   }
   await supabase.auth.signOut();
+  state.micLevel = 0; state.voicePeerCount = 0;
   state.user = null; state.profile = null; state.friends = []; state.conversations = []; state.profiles = {};
   state.activeConversation = null;
   renderAuth('login');
@@ -679,8 +707,10 @@ async function boot() {
   state.activeConversation = null;
   await loadProfile();
   await refreshAll();
-  state.voice = new Voice(supabase, people => {
+  state.voice = new Voice(supabase, (people, _local, metrics = {}) => {
     state.voiceUsers = people || [];
+    if (Number.isFinite(metrics.micLevel)) state.micLevel = metrics.micLevel;
+    if (Number.isFinite(metrics.peerCount)) state.voicePeerCount = metrics.peerCount;
     renderSidebar();
   }, message => toast(message));
   renderShell();

@@ -11,6 +11,8 @@ Kry Tex is a **native Windows desktop application** for private text chat and vo
 - Online/offline friend presence
 - General and Lounge voice rooms, plus direct voice calls
 - Microphone mute and deafen controls
+- Live microphone input meter and connection status for voice rooms
+- Clearer Windows microphone and speaker troubleshooting messages
 - Native Windows window chrome and NSIS setup installer
 
 ## Architecture
@@ -52,6 +54,6 @@ The NSIS installer is written into `src-tauri/target/release/bundle/nsis/`.
 
 Presence, typing, call invitations and voice-room channels are private and controlled by RLS policies on `realtime.messages`. Keep Realtime private-channel authorization enabled; do not make the app channels public.
 
-## Voice limitation
+## Voice diagnostics and limitation
 
-Voice uses Supabase Realtime Presence/Broadcast for room membership and WebRTC signaling. Audio is peer-to-peer using public STUN servers; no TURN relay is configured. Small rooms are recommended. Some restrictive NATs/firewalls may prevent peer-to-peer calls from connecting.
+Voice uses Supabase Realtime Presence/Broadcast for room membership and WebRTC signaling. Audio is peer-to-peer using public STUN servers. The app checks local microphone input, reports whether another participant is connected, and surfaces audio playback failures. No TURN relay is configured in this build, so some restrictive NATs/firewalls may still prevent peer-to-peer calls from connecting.

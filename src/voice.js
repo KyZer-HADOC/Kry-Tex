@@ -1,9 +1,24 @@
-const RTC_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
-  ]
-};
+const FALLBACK_ICE_SERVERS = [
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:stun.l.google.com:19302' }
+];
+
+function mediaErrorMessage(error) {
+  const name = error?.name || '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Microphone access was blocked. Check Windows Settings > Privacy & security > Microphone, allow desktop apps, then restart Kry Tex.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No microphone was found. Connect a microphone or choose a default input device in Windows Sound settings.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Windows could not open the microphone. Close other apps using it, then try again.';
+  }
+  if (name === 'OverconstrainedError') {
+    return 'The selected microphone does not support the requested audio settings.';
+  }
+  return error?.message || 'Could not access the microphone.';
+}
 
 export class Voice {
   constructor(client, onChange, onError) {
@@ -19,20 +34,65 @@ export class Voice {
     this.peers = new Map();
     this.remoteUsers = [];
     this.joining = false;
+    this.audioContext = null;
+    this.micSource = null;
+    this.micAnalyser = null;
+    this.micMeterTimer = null;
+    this.lastMicLevel = 0;
+    this.audioPlaybackWarned = false;
+    this.iceServers = FALLBACK_ICE_SERVERS;
   }
 
-  async join(room, user) {
+  metrics() {
+    return {
+      micLevel: this.lastMicLevel,
+      peerCount: [...this.peers.values()].filter(peer => peer.pc.connectionState === 'connected').length
+    };
+  }
+
+  async join(room, user, additionalIceServers = []) {
     if (this.joining) return false;
     if (this.room === room) return true;
     if (this.room) await this.leave();
     this.joining = true;
+
     try {
+      // Resume audio while this call is still running from the Join button click.
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        try {
+          this.audioContext = new AudioContextClass();
+          this.audioContext.resume().catch(() => {});
+        } catch {
+          this.audioContext = null;
+        }
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Microphone capture is unavailable in this app runtime. Update Microsoft Edge WebView2 Runtime and restart Kry Tex.');
+      }
       this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1
+        },
         video: false
       });
+      this.stream.getAudioTracks().forEach(track => { track.enabled = true; });
+
+      if (this.audioContext?.state === 'suspended') {
+        try { await this.audioContext.resume(); } catch {}
+      }
+      this.startMicMeter();
+
       this.room = room;
       this.user = user;
+      this.iceServers = [
+        ...FALLBACK_ICE_SERVERS,
+        ...(Array.isArray(additionalIceServers) ? additionalIceServers : [])
+      ];
       this.channel = this.client.channel(`voice:${room}`, {
         config: { private: true, presence: { key: user.id }, broadcast: { self: false } }
       });
@@ -45,34 +105,68 @@ export class Voice {
             this.receiveSignal(payload.from, payload.data).catch(error => this.onError?.(error.message));
           }
         });
+
       await new Promise((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
-          if (!settled) { settled = true; reject(new Error('Voice room connection timed out.')); }
+          if (!settled) {
+            settled = true;
+            reject(new Error('Voice room connection timed out. Check your internet connection and try again.'));
+          }
         }, 15000);
         this.channel.subscribe(async status => {
           if (status === 'SUBSCRIBED' && !settled) {
             const { error } = await this.channel.track(this.presencePayload());
             settled = true;
             clearTimeout(timer);
-            if (error) reject(error); else resolve();
+            if (error) reject(error);
+            else resolve();
           } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status) && !settled) {
-            settled = true; clearTimeout(timer);
-            reject(new Error('Could not connect to the voice room.'));
+            settled = true;
+            clearTimeout(timer);
+            reject(new Error('Could not join the voice room. Check your internet connection and try again.'));
           }
         });
       });
+
       this.joining = false;
       this.syncPeers();
+      this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
       return true;
     } catch (error) {
       this.joining = false;
-      this.stream?.getTracks().forEach(track => track.stop());
-      this.stream = null; this.room = null; this.user = null;
-      if (this.channel) { try { await this.client.removeChannel(this.channel); } catch {} }
-      this.channel = null;
-      this.onError?.(error?.message || 'Microphone access failed.');
+      this.onError?.(mediaErrorMessage(error));
+      await this.cleanup();
       return false;
+    }
+  }
+
+  startMicMeter() {
+    if (!this.audioContext || !this.stream) return;
+    try {
+      this.micAnalyser = this.audioContext.createAnalyser();
+      this.micAnalyser.fftSize = 256;
+      this.micAnalyser.smoothingTimeConstant = 0.65;
+      this.micSource = this.audioContext.createMediaStreamSource(this.stream);
+      this.micSource.connect(this.micAnalyser);
+      const samples = new Uint8Array(this.micAnalyser.fftSize);
+      this.micMeterTimer = window.setInterval(() => {
+        if (!this.micAnalyser || !this.stream) return;
+        this.micAnalyser.getByteTimeDomainData(samples);
+        let energy = 0;
+        for (const sample of samples) {
+          const value = (sample - 128) / 128;
+          energy += value * value;
+        }
+        const rms = Math.sqrt(energy / samples.length);
+        const level = this.muted ? 0 : Math.max(0, Math.min(100, Math.round(rms * 420)));
+        if (Math.abs(level - this.lastMicLevel) >= 3 || (level === 0 && this.lastMicLevel !== 0)) {
+          this.lastMicLevel = level;
+          this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
+        }
+      }, 250);
+    } catch (error) {
+      this.onError?.('Voice connected, but the microphone level meter could not start.');
     }
   }
 
@@ -89,8 +183,8 @@ export class Voice {
   async updatePresence() {
     if (!this.channel || !this.room) return;
     const { error } = await this.channel.track(this.presencePayload());
-    if (error) this.onError?.('Could not update voice status.');
-    this.onChange?.(this.remoteUsers, this.presencePayload());
+    if (error) this.onError?.('Could not update your voice status.');
+    this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
   }
 
   setState(muted, deafened) {
@@ -98,59 +192,146 @@ export class Voice {
     this.deafened = !!deafened;
     this.stream?.getAudioTracks().forEach(track => { track.enabled = !this.muted; });
     this.peers.forEach(peer => { peer.audio.muted = this.deafened; });
+    if (this.muted) {
+      this.lastMicLevel = 0;
+      this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
+    }
     this.updatePresence();
+  }
+
+  async cleanup() {
+    if (this.micMeterTimer) {
+      clearInterval(this.micMeterTimer);
+      this.micMeterTimer = null;
+    }
+    try { this.micSource?.disconnect(); } catch {}
+    this.micSource = null;
+    this.micAnalyser = null;
+
+    for (const peer of this.peers.values()) {
+      peer.pc.ontrack = null;
+      peer.pc.close();
+      peer.audio.pause();
+      peer.audio.srcObject = null;
+      peer.audio.remove();
+    }
+    this.peers.clear();
+
+    this.stream?.getTracks().forEach(track => track.stop());
+    this.stream = null;
+    if (this.audioContext) {
+      try { await this.audioContext.close(); } catch {}
+    }
+    this.audioContext = null;
+    this.lastMicLevel = 0;
+    this.remoteUsers = [];
   }
 
   async leave() {
     const channel = this.channel;
-    for (const peer of this.peers.values()) {
-      peer.pc.ontrack = null;
-      peer.pc.close();
-      peer.audio.srcObject = null;
-    }
-    this.peers.clear();
-    this.remoteUsers = [];
-    this.stream?.getTracks().forEach(track => track.stop());
-    this.stream = null; this.channel = null; this.room = null; this.user = null; this.joining = false;
+    this.channel = null;
+    this.room = null;
+    this.user = null;
+    this.joining = false;
+    await this.cleanup();
     if (channel) {
       try { await channel.untrack(); } catch {}
       try { await this.client.removeChannel(channel); } catch {}
     }
-    this.onChange?.([], null);
+    this.onChange?.([], null, this.metrics());
   }
 
   async sendSignal(to, data) {
     if (!this.channel || !this.user) return;
-    await this.channel.send({
-      type: 'broadcast', event: 'signal',
+    const result = await this.channel.send({
+      type: 'broadcast',
+      event: 'signal',
       payload: { to, from: this.user.id, data }
     });
+    if (result?.status && result.status !== 'ok') {
+      throw new Error('Voice signaling could not reach the other participant. Leave the room and try joining again.');
+    }
+  }
+
+  playRemoteAudio(peer) {
+    if (!peer.audio.srcObject) return;
+    peer.audio.muted = this.deafened;
+    peer.audio.volume = 1;
+    const playResult = peer.audio.play();
+    if (playResult?.catch) {
+      playResult.catch(() => {
+        if (!this.deafened && !this.audioPlaybackWarned) {
+          this.audioPlaybackWarned = true;
+          this.onError?.('Kry Tex received a voice stream, but Windows blocked speaker playback. Check Volume Mixer and make sure Kry Tex is not muted.');
+        }
+      });
+    }
   }
 
   makePeer(id) {
     if (this.peers.has(id)) return this.peers.get(id);
-    const pc = new RTCPeerConnection(RTC_CONFIG);
-    const audio = new Audio();
+    const pc = new RTCPeerConnection({
+      iceServers: this.iceServers,
+      iceTransportPolicy: 'all',
+      iceCandidatePoolSize: 4
+    });
+    const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.playsInline = true;
+    audio.setAttribute('autoplay', '');
+    audio.setAttribute('playsinline', '');
+    audio.volume = 1;
     audio.muted = this.deafened;
+    audio.style.position = 'fixed';
+    audio.style.width = '1px';
+    audio.style.height = '1px';
+    audio.style.opacity = '0';
+    audio.style.pointerEvents = 'none';
+    document.body.append(audio);
+
+    const peer = { pc, audio, offered: false, pendingIce: [], failureNotified: false };
+    this.peers.set(id, peer);
     this.stream.getTracks().forEach(track => pc.addTrack(track, this.stream));
+
     pc.ontrack = event => {
-      audio.srcObject = event.streams[0];
-      audio.play().catch(() => {});
+      const remoteStream = event.streams?.[0] || new MediaStream([event.track]);
+      audio.srcObject = remoteStream;
+      this.playRemoteAudio(peer);
+      event.track.addEventListener('unmute', () => this.playRemoteAudio(peer), { once: true });
     };
+
     pc.onicecandidate = event => {
-      if (event.candidate) this.sendSignal(id, { ice: event.candidate.toJSON() });
-    };
-    pc.onconnectionstatechange = () => {
-      if (['failed', 'closed'].includes(pc.connectionState)) {
-        audio.srcObject = null;
-        this.peers.delete(id);
+      if (event.candidate) {
+        this.sendSignal(id, { ice: event.candidate.toJSON() })
+          .catch(error => this.onError?.(error.message));
       }
     };
-    const peer = { pc, audio, offered: false, pendingIce: [] };
-    this.peers.set(id, peer);
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
+      } else if (pc.connectionState === 'failed') {
+        this.failPeer(peer);
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'failed') this.failPeer(peer);
+    };
+
     return peer;
+  }
+
+  failPeer(peer) {
+    if (peer.failureNotified) return;
+    peer.failureNotified = true;
+    this.onError?.('Voice could not establish an audio route to one participant. Check both microphones and internet connections, then leave and rejoin the room.');
+    peer.audio.pause();
+    peer.audio.srcObject = null;
+    peer.audio.remove();
+    peer.pc.close();
+    this.peers.delete([...this.peers.entries()].find(([, value]) => value === peer)?.[0]);
+    this.onChange?.(this.remoteUsers, this.presencePayload(), this.metrics());
   }
 
   syncPeers() {
@@ -164,18 +345,21 @@ export class Voice {
     const ids = new Set(people.map(person => person.id));
     for (const [id, peer] of this.peers) {
       if (!ids.has(id)) {
-        peer.pc.close(); peer.audio.srcObject = null; this.peers.delete(id);
+        peer.pc.close();
+        peer.audio.pause();
+        peer.audio.srcObject = null;
+        peer.audio.remove();
+        this.peers.delete(id);
       }
     }
     for (const person of people) {
       const peer = this.makePeer(person.id);
-      // Deterministic offerer avoids both clients creating offers simultaneously.
       if (this.user.id.localeCompare(person.id) < 0 && !peer.offered) {
         peer.offered = true;
         this.createOffer(person.id, peer).catch(error => this.onError?.(error.message));
       }
     }
-    this.onChange?.(people, this.presencePayload());
+    this.onChange?.(people, this.presencePayload(), this.metrics());
   }
 
   async createOffer(id, peer) {
@@ -188,6 +372,7 @@ export class Voice {
     if (!this.room || !this.stream) return;
     const peer = this.makePeer(from);
     if (data?.sdp) {
+      if (data.sdp.type === 'offer' && peer.pc.signalingState !== 'stable') return;
       await peer.pc.setRemoteDescription(data.sdp);
       for (const candidate of peer.pendingIce.splice(0)) await peer.pc.addIceCandidate(candidate);
       if (data.sdp.type === 'offer') {

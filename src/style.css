@@ -36,6 +36,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .brand-title { text-align: center; font-size: 21px; font-weight: 820; letter-spacing: -.6px; }
 .auth-title { margin: 10px 0 -7px; font-size: 23px; text-align: center; letter-spacing: -.6px; }
 .auth-hint, .auth-footer { text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.auth-guide { padding: 11px 12px; border: 1px solid #35415a; border-radius: 10px; background: #1a2333; color: #c4cee0; font-size: 11px; line-height: 1.55; }
 .auth-footer { margin-top: 6px; color: #66758b; }
 .auth-card input, .dialog-body > input { height: 44px; width: 100%; border: 1px solid #303c50; border-radius: 10px; padding: 0 13px; background: #0d131e; outline: 0; transition: border .15s, box-shadow .15s; }
 .auth-card input:focus, .dialog-body > input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #7b8cff21; }
@@ -97,6 +98,13 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .voice-person > span:nth-child(2) { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .voice-person small { color: #7b89a0; font-size: 9px; }
 .voice-control-card { padding: 10px 12px; border-top: 1px solid var(--line-soft); background: #151e2a; }
+.mic-meter-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; }
+.mic-meter-row > small { color: #8a98ae; font-size: 9px; font-weight: 800; letter-spacing: .7px; }
+.mic-meter-row > b { min-width: 28px; color: #c3d0e5; font-size: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.mic-meter { flex: 1; height: 6px; overflow: hidden; border-radius: 8px; background: #293548; }
+.mic-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #49c99b, #8bda91); transition: width .12s linear; }
+.mic-meter-help { margin: 0 0 8px; color: #8291a7; font-size: 9px; }
+.voice-link-status { margin: 0 0 8px; color: #aab8ce; font-size: 10px; line-height: 1.4; }
 .voice-connected { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 11px; }
 .voice-connected b { color: #aaf0d3; font-size: 11px; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #4dd6a077; }
