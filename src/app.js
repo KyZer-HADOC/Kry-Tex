@@ -44,7 +44,7 @@ function toast(message, action) {
   $('#toasts').append(item);
   setTimeout(() => item.remove(), action ? 16000 : 4200);
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('Kry-Tex', { body: message }); } catch {}
+    try { new Notification('Kry Tex', { body: message }); } catch {}
   }
 }
 function errorText(error) {
@@ -67,7 +67,7 @@ function renderAuth(mode = 'login') {
   function paint() {
     username.hidden = mode === 'login';
     submit.textContent = mode === 'login' ? 'Log in' : 'Create account';
-    switcher.textContent = mode === 'login' ? 'New to Kry-Tex? Create an account' : 'Already have an account? Log in';
+    switcher.textContent = mode === 'login' ? 'New to Kry Tex? Create an account' : 'Already have an account? Log in';
     status.textContent = mode === 'login' ? 'Welcome back. Your conversations are waiting.' : 'Choose a username your friends can find.';
   }
   async function submitAuth() {
@@ -111,7 +111,7 @@ function renderAuth(mode = 'login') {
   root.replaceChildren(el('div', { class: 'auth-screen' },
     el('div', { class: 'auth-card' },
       el('div', { class: 'brand-mark' }, 'K'),
-      el('div', { class: 'brand-title' }, 'Kry-Tex'),
+      el('div', { class: 'brand-title' }, 'Kry Tex'),
       el('h1', { class: 'auth-title' }, mode === 'login' ? 'Welcome back' : 'Create your account'),
       status, mode === 'register' ? username : null, email, password, error, submit, switcher,
       el('p', { class: 'auth-footer' }, 'Private chats. Clear voices. Nothing extra.')
@@ -261,7 +261,7 @@ function renderShell() {
   root.replaceChildren();
   const shell = el('div', { class: 'desktop-app' });
   const topbar = el('div', { class: 'titlebar' },
-    el('div', { class: 'titlebar-brand' }, el('span', { class: 'mini-mark' }, 'K'), el('span', {}, 'Kry-Tex')),
+    el('div', { class: 'titlebar-brand' }, el('span', { class: 'mini-mark' }, 'K'), el('span', {}, 'Kry Tex')),
     el('div', { class: 'titlebar-drag' }),
     el('div', { class: 'window-controls' },
       el('button', { title: 'Minimize', onclick: () => window.desktop?.minimize() }, glyph.minimize),
@@ -326,7 +326,7 @@ function renderSidebar() {
     el('button', { class: 'profile-action', title: 'Log out', onclick: logout }, glyph.logout)
   );
   state.sidebar.replaceChildren(
-    el('div', { class: 'sidebar-brand' }, el('span', { class: 'brand-symbol' }, 'K'), el('span', {}, 'Kry-Tex')),
+    el('div', { class: 'sidebar-brand' }, el('span', { class: 'brand-symbol' }, 'K'), el('span', {}, 'Kry Tex')),
     navButton('Friends', glyph.people, state.activeConversation === null, () => openConversation(null), state.incoming.length),
     el('div', { class: 'sidebar-scroll' },
       el('div', { class: 'section-heading' }, 'DIRECT MESSAGES', el('button', { class: 'tiny-add', title: 'Start a group chat', onclick: renderGroupDialog }, '+')),
@@ -420,7 +420,7 @@ function renderFriendsPage() {
       online.length ? rowsFor(online) : el('p', { class: 'empty-state' }, 'No friends online right now.')),
     el('section', { class: 'people-section' },
       el('div', { class: 'section-title' }, el('h3', {}, 'All friends'), el('span', {}, state.friends.length)),
-      offline.length ? rowsFor(offline) : (!state.friends.length ? el('p', { class: 'empty-state' }, 'Add a friend by their Kry-Tex username to start chatting.') : null))
+      offline.length ? rowsFor(offline) : (!state.friends.length ? el('p', { class: 'empty-state' }, 'Add a friend by their Kry Tex username to start chatting.') : null))
   ));
 }
 function renderMessages() {
@@ -601,7 +601,7 @@ function renderAddFriendDialog() {
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 250); });
   const overlay = showDialog('Add a friend', el('div', { class: 'dialog-body' },
-    el('p', { class: 'dialog-help' }, 'Search for someone by their Kry-Tex username.'), input, results));
+    el('p', { class: 'dialog-help' }, 'Search for someone by their Kry Tex username.'), input, results));
   input.focus();
   return overlay;
 }
@@ -711,7 +711,7 @@ async function init() {
   if (!isSupabaseConfigured || !supabase) {
     renderAuth('login');
     root.querySelector('.auth-card')?.append(el('p', { class: 'auth-error' },
-      'Kry-Tex is not connected to Supabase. Check the project URL and publishable key in src/supabase.js, then rebuild.'));
+      'Kry Tex is not connected to Supabase. Check the project URL and publishable key in src/supabase.js, then rebuild.'));
     root.querySelectorAll('input, button').forEach(item => { item.disabled = true; });
     return;
   }
