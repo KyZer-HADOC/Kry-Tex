@@ -1,0 +1,46 @@
+{
+  "name": "kry-tex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kry-Tex - lightweight desktop chat and voice app",
+  "main": "electron/main.cjs",
+  "author": "KyZer-HADOC",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check src/voice.js && node --check src/app.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "vite": "8.4.4"
+  },
+  "build": {
+    "appId": "net.kyzerhadoc.krytex",
+    "productName": "Kry-Tex",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": ["dist/**/*", "electron/**/*", "package.json"],
+    "win": {
+      "target": ["nsis"],
+      "icon": "assets/kry-tex.ico",
+      "artifactName": "Kry-Tex-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kry-Tex"
+    }
+  }
+}
