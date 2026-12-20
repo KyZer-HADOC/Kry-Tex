@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "net.kyzerhadoc.krytex",
-    "productName": "Kry-Tex",
+    "productName": "Kry Tex",
     "asar": true,
     "directories": {
       "output": "release",
