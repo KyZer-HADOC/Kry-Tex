@@ -186,7 +186,7 @@ async function refreshAll() {
 // Realtime presence and calling
 async function connectPresence() {
   state.presenceChannel = supabase.channel('krytex-online', {
-    config: { presence: { key: state.user.id }, broadcast: { self: false } }
+    config: { private: true, presence: { key: state.user.id }, broadcast: { self: false } }
   });
   state.presenceChannel.on('presence', { event: 'sync' }, syncOnline)
     .on('presence', { event: 'join' }, syncOnline)
@@ -227,7 +227,7 @@ async function connectFriendUpdates() {
     }).subscribe();
 }
 async function connectCallInvites() {
-  state.inviteChannel = supabase.channel(`krytex-calls-${state.user.id}`, { config: { broadcast: { self: false } } });
+  state.inviteChannel = supabase.channel(`krytex-calls-${state.user.id}`, { config: { private: true, broadcast: { self: false } } });
   state.inviteChannel.on('broadcast', { event: 'invite' }, ({ payload }) => {
     if (!payload || payload.to !== state.user.id) return;
     const caller = state.profiles[payload.from] || { username: payload.username || 'A friend' };
@@ -514,10 +514,10 @@ async function openConversation(id) {
   if (error) { toast(errorText(error)); return; }
   if (state.activeConversation !== id) return;
   state.messages = data || [];
-  state.messageChannel = supabase.channel(`messages-${id}`)
+  state.messageChannel = supabase.channel(`messages-${id}`, { config: { private: true } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, handleMessageChange)
     .subscribe();
-  state.typingChannel = supabase.channel(`typing-${id}`, { config: { broadcast: { self: false } } })
+  state.typingChannel = supabase.channel(`typing-${id}`, { config: { private: true, broadcast: { self: false } } })
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       if (payload?.id && payload.id !== state.user.id) {
         state.typingUsers[payload.id] = { username: payload.username || 'Someone', at: Date.now() };
