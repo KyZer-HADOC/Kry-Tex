@@ -1,4 +1,4 @@
-name: Build Kry-Tex Windows installer
+name: Build Kry Tex Windows installer
 
 on:
   workflow_dispatch:
@@ -12,7 +12,12 @@ on:
       - 'package-lock.json'
       - 'index.html'
       - 'vite.config.js'
+      - 'supabase/migrations/**'
       - '.github/workflows/build-windows.yml'
+
+concurrency:
+  group: kry-tex-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
