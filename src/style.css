@@ -25,7 +25,7 @@ input { min-width: 0; }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Native Tauri window chrome */
-.desktop-app { width: 100%; height: 100%; background: var(--bg); }
+.desktop-app { width: 100%; height: 100%; display: flex; flex-direction: column; background: var(--bg); }
 .brand-symbol, .brand-mark { display: grid; place-items: center; color: white; font-weight: 850; background: var(--gradient); box-shadow: 0 5px 18px #667bff3b; }
 
 /* Authentication */
