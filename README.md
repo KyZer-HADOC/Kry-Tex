@@ -16,7 +16,7 @@ Kry Tex is a small Windows desktop app for private text chat and voice with frie
 ## Supabase setup
 
 1. This repository is configured for a dedicated Kry Tex Supabase project, separate from the KyZer-HADOC main website.
-2. Run `supabase/migrations/20261220100000_kry_tex_core.sql` followed by `supabase/migrations/20261220103000_harden_kry_tex_access_helpers.sql`.
+2. Apply the migrations in timestamp order: core schema, hardened access helpers, then private Realtime authorization.
 3. Email/password authentication is used. Configure email confirmation in Supabase Auth as needed.
 4. The desktop client contains only the project URL and publishable key. Never put a service-role or secret key in this app.
 
@@ -45,6 +45,6 @@ npm run dist:win
 
 The NSIS setup file is written into `release/`.
 
-## Voice limitation
+## Private Realtime channels\n\nPresence, typing, call invitations and voice-room channels are private and controlled by RLS policies on `realtime.messages`. Keep the Supabase Realtime private-channel authorization enabled; do not make the app channels public.\n\n## Voice limitation
 
 Voice uses Supabase Realtime Presence/Broadcast for room membership and WebRTC signaling. Audio is peer-to-peer using public STUN servers; no TURN relay is configured. Small rooms are recommended. Some restrictive NATs/firewalls may prevent peer-to-peer calls from connecting.
