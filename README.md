@@ -1,6 +1,6 @@
-# Kry-Tex
+# Kry Tex
 
-Kry-Tex is a small Windows desktop app for private text chat and voice with friends. It uses Electron for the Windows app, Supabase Auth/Postgres/Realtime for shared accounts and messages, and WebRTC peer-to-peer audio for voice rooms and direct calls.
+Kry Tex is a small Windows desktop app for private text chat and voice with friends. It uses Electron for the Windows app, Supabase Auth/Postgres/Realtime for shared accounts and messages, and WebRTC peer-to-peer audio for voice rooms and direct calls.
 
 ## Features
 
@@ -15,7 +15,7 @@ Kry-Tex is a small Windows desktop app for private text chat and voice with frie
 
 ## Supabase setup
 
-1. This repository is configured for a dedicated Kry-Tex Supabase project, separate from the KyZer-HADOC main website.
+1. This repository is configured for a dedicated Kry Tex Supabase project, separate from the KyZer-HADOC main website.
 2. Run `supabase/migrations/20261220100000_kry_tex_core.sql` followed by `supabase/migrations/20261220103000_harden_kry_tex_access_helpers.sql`.
 3. Email/password authentication is used. Configure email confirmation in Supabase Auth as needed.
 4. The desktop client contains only the project URL and publishable key. Never put a service-role or secret key in this app.
