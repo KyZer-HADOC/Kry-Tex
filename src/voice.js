@@ -34,7 +34,7 @@ export class Voice {
       this.room = room;
       this.user = user;
       this.channel = this.client.channel(`voice:${room}`, {
-        config: { presence: { key: user.id }, broadcast: { self: false } }
+        config: { private: true, presence: { key: user.id }, broadcast: { self: false } }
       });
       this.channel
         .on('presence', { event: 'sync' }, () => this.syncPeers())
