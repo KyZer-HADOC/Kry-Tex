@@ -11,10 +11,9 @@ function createWindow() {
     minHeight: 600,
     show: false,
     backgroundColor: '#0d1018',
-    title: 'Kry-Tex',
+    title: 'Kry Tex',
     frame: false,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, '..', 'assets', 'kry-tex.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
