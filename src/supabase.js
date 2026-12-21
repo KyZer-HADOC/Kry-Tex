@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Dedicated Kry-Tex project, separate from the KyZer-HADOC main website.
-// These are public client values only; never add a service-role or secret key.
-export const SUPABASE_URL = 'https://ordfgztzldkpkqtejgko.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_SFK_E50mtkM99t1ZKnED4w_2NC35Out';
+// Kry Tex uses the existing KyZer Universal YouTube Uploader Supabase project.
+// Kry Tex has its own tables and RLS policies; the uploader's private tables and
+// Edge Functions remain separate. This is a public client key, never a secret key.
+export const SUPABASE_URL = 'https://ptxmykkeauqzteukwnml.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2b9CHzO5anbA4bY6HYAFvQ_TCkf1lSp';
 
 export const isSupabaseConfigured =
   SUPABASE_URL.startsWith('https://') &&
