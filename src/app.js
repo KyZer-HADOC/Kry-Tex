@@ -53,6 +53,7 @@ function errorText(error) {
   if (/email not confirmed|email_not_confirmed/i.test(message)) return 'Please confirm your email first. Open the confirmation email, click Confirm email, then return to this Kry Tex app and log in here.';
   if (/User already registered/i.test(message)) return 'That email already has an account. Try logging in.';
   if (/duplicate key|unique constraint/i.test(message)) return 'That username is already taken.';
+  if (/failed to fetch|fetch failed|networkerror|load failed/i.test(message)) return 'Could not reach the Kry Tex server. Check your internet connection and try again.';
   return message;
 }
 
@@ -133,11 +134,47 @@ function renderAuth(mode = 'login', notice = null) {
 }
 // Supabase data
 async function loadProfile() {
+  const columns = 'id, username, display_name, avatar_url';
   const { data, error } = await supabase.from('profiles')
-    .select('id, username, display_name, avatar_url').eq('id', state.user.id).maybeSingle();
+    .select(columns).eq('id', state.user.id).maybeSingle();
   if (error) throw error;
-  if (!data) throw new Error('Your profile could not be found. Please contact the app owner.');
-  state.profile = data;
+  if (data) {
+    state.profile = data;
+    return;
+  }
+
+  // This Supabase project is shared with the YT uploader. Create a Kry Tex profile
+  // only when this user actually opens Kry Tex; do not use a global auth trigger.
+  const metadata = state.user.user_metadata || {};
+  const rawName = metadata.username || state.user.email?.split('@')[0] || '';
+  let username = String(rawName).toLowerCase()
+    .replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').slice(0, 24);
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+    username = 'user_' + state.user.id.replace(/-/g, '').slice(0, 12);
+  }
+  const displayName = String(metadata.display_name || metadata.username || username).trim().slice(0, 32) || username;
+  let created = await supabase.from('profiles')
+    .insert({ id: state.user.id, username, display_name: displayName })
+    .select(columns).single();
+
+  if (created.error?.code === '23505') {
+    // Handle a username collision without exposing the user's email address.
+    const suffix = state.user.id.replace(/-/g, '').slice(0, 6).toLowerCase();
+    const uniqueUsername = username.slice(0, 17) + '_' + suffix;
+    created = await supabase.from('profiles')
+      .insert({ id: state.user.id, username: uniqueUsername, display_name: displayName })
+      .select(columns).single();
+  }
+
+  if (created.error) {
+    // Another app instance may have created the profile at the same time.
+    const existing = await supabase.from('profiles')
+      .select(columns).eq('id', state.user.id).maybeSingle();
+    if (existing.error || !existing.data) throw created.error;
+    state.profile = existing.data;
+    return;
+  }
+  state.profile = created.data;
 }
 async function loadFriends() {
   const [sent, received] = await Promise.all([
