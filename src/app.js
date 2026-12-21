@@ -663,7 +663,8 @@ async function joinVoice(room) {
   if (ok) {
     state.muted = false; state.deafened = false;
     renderSidebar();
-    toast(`Joined ${room.startsWith('call-') ? 'voice call' : `${room} voice room`}. Speak now and check the Mic Input meter.`);
+    const relayStatus = state.voice.turnRelayAvailable ? 'Metered TURN relay is active.' : 'Direct STUN connection only; some networks may block voice.';
+    toast(`Joined ${room.startsWith('call-') ? 'voice call' : `${room} voice room`}. ${relayStatus} Speak now and check the Mic Input meter.`);
   }
 }
 async function leaveVoice() {
