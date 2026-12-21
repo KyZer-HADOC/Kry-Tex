@@ -3,6 +3,38 @@ const FALLBACK_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' }
 ];
 
+const METERED_ICE_URL = 'https://kry-tex.metered.live/api/v1/turn/credentials?apiKey=07a5549ecb1b3cdac2818a59e87c41c49593';
+
+async function fetchMeteredIceServers() {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(METERED_ICE_URL, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`Metered TURN returned HTTP ${response.status}.`);
+    }
+    const iceServers = await response.json();
+    if (!Array.isArray(iceServers) || !iceServers.length) {
+      throw new Error('Metered TURN returned an empty ICE server list.');
+    }
+    const hasTurnRelay = iceServers.some(server => {
+      const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+      return urls.some(url => typeof url === 'string' && /^(turn|turns):/i.test(url));
+    });
+    if (!hasTurnRelay) {
+      throw new Error('Metered did not return any TURN relay URLs.');
+    }
+    return iceServers;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 function mediaErrorMessage(error) {
   const name = error?.name || '';
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -57,6 +89,14 @@ export class Voice {
     this.joining = true;
 
     try {
+      let meteredIceServers = [];
+      try {
+        meteredIceServers = await fetchMeteredIceServers();
+      } catch (turnError) {
+        this.onError?.('Metered TURN relay could not be loaded. Kry Tex will try a direct STUN connection instead; voice may not connect on restrictive networks.');
+      }
+      this.turnRelayAvailable = meteredIceServers.length > 0;
+
       // Resume audio while this call is still running from the Join button click.
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
@@ -91,6 +131,7 @@ export class Voice {
       this.user = user;
       this.iceServers = [
         ...FALLBACK_ICE_SERVERS,
+        ...meteredIceServers,
         ...(Array.isArray(additionalIceServers) ? additionalIceServers : [])
       ];
       this.channel = this.client.channel(`voice:${room}`, {
