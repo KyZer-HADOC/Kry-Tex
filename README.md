@@ -20,18 +20,17 @@ Kry Tex is a **native Windows desktop application** for private text chat and vo
 - **Desktop shell:** Tauri 2 with Rust
 - **Windows rendering:** Microsoft's installed WebView2 runtime (not a bundled Chromium copy)
 - **UI:** Vanilla JavaScript and CSS bundled into the installer
-- **Backend:** Dedicated Kry Tex Supabase project
+- **Backend:** Existing KyZer Universal YouTube Uploader Supabase project, with separate Kry Tex tables and Row Level Security
 
 The setup uses the WebView2 download bootstrapper. On supported Windows 10/11 systems the runtime is commonly already present; otherwise the installer can download it. The bootstrapper is not bundled into the app, keeping the setup smaller.
 
 ## Supabase setup
 
-1. The app uses a dedicated Kry Tex Supabase project, separate from the KyZer-HADOC main website.
-2. The project database migrations are in `supabase/migrations/`.
-3. Email/password authentication is used. Configure email confirmation in Supabase Auth as needed.
-4. The desktop client contains only the project URL and publishable key. Never put a service-role or secret key in this app.
-
-All app tables have Row Level Security enabled. No database changes are required for the Electron-to-Tauri conversion.
+1. The app uses the existing **KyZer Universal YouTube Uploader** Supabase project. It does not use the main website project or the paused Kyzer-AI project.
+2. Kry Tex keeps its own `profiles`, `friendships`, `conversations`, `conversation_members` and `messages` tables, all protected by Row Level Security. The uploader’s existing private tables and Edge Functions are unchanged.
+3. Email/password authentication is used. Email confirmation follows the Auth settings already configured in that Supabase project.
+4. Profiles are created only when a user enters Kry Tex; there is no global `auth.users` trigger affecting uploader users.
+5. The desktop client contains only the project URL and publishable key. Never put a service-role or secret key in this app.
 
 ## Development
 
@@ -56,4 +55,4 @@ Presence, typing, call invitations and voice-room channels are private and contr
 
 ## Voice diagnostics and limitation
 
-Voice uses Supabase Realtime Presence/Broadcast for room membership and WebRTC signaling. Audio is peer-to-peer using public STUN servers. The app checks local microphone input, reports whether another participant is connected, and surfaces audio playback failures. No TURN relay is configured in this build, so some restrictive NATs/firewalls may still prevent peer-to-peer calls from connecting.
+Voice uses Supabase Realtime Presence/Broadcast for room membership and WebRTC signaling, with Metered TURN relay servers and public STUN fallback. The app checks local microphone input, reports whether another participant is connected, and surfaces audio playback failures. TURN improves connectivity through restrictive NATs/firewalls, but cannot guarantee calls when microphone permissions, network access, signaling or the relay service itself fail.
