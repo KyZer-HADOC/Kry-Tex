@@ -25,7 +25,7 @@ on:
         description: Release tag (package version is controlled in package.json)
         type: string
         required: true
-        default: v1.1.1
+        default: v1.1.2
 
 concurrency:
   group: kry-tex-windows-${{ github.ref }}
@@ -74,7 +74,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || 'v1.1.1' }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || 'v1.1.2' }}
         run: |
           $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if (-not $installer) { throw "Cannot publish: installer file is missing." }
@@ -82,5 +82,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:RELEASE_TAG $installer.FullName --clobber
           } else {
-            gh release create $env:RELEASE_TAG $installer.FullName --title "Kry Tex $($env:RELEASE_TAG)" --notes "Kry Tex 1.1.1 is the lightweight native Windows desktop release. It uses Tauri and the system Microsoft WebView2 runtime; the app UI is packaged locally and is not hosted as a website. Supabase remains the cloud backend for accounts, chats and voice." --target $env:GITHUB_SHA --latest
+            gh release create $env:RELEASE_TAG $installer.FullName --title "Kry Tex $($env:RELEASE_TAG)" --notes "Kry Tex 1.1.2 adds Metered TURN relay ICE servers for improved WebRTC voice connectivity. It remains a lightweight native Windows desktop app using Tauri and the system Microsoft WebView2 runtime; the app UI is packaged locally and is not hosted as a website. Supabase remains the cloud backend for accounts, chats and signaling." --target $env:GITHUB_SHA --latest
           }
