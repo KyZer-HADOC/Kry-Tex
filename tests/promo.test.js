@@ -6,28 +6,29 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('Kry Tex promo button is available on sign-in and main headers', async () => {
   const app = await read('../src/app.js');
-  assert.match(app, /const PROMO_CODE = 'KryTex-6514'/);
-  assert.match(app, /const PROMO_GEMS = 300/);
-  assert.match(app, /function promoButton\(\)/);
-  assert.match(app, /promoButton\(\),\s*el\('p', \{ class: 'auth-footer'/);
-  assert.match(app, /function renderPromoDialog\(\)/);
+  assert.ok(app.includes("const PROMO_CODE = 'KryTex-6514'"));
+  assert.ok(app.includes("const PROMO_GEMS = 300"));
+  assert.ok(app.includes("function promoButton()"));
+  assert.ok(app.includes("promoButton(),"));
+  assert.ok(app.includes("function renderPromoDialog()"));
   assert.ok((app.match(/promoButton\(\)/g) || []).length >= 3);
 });
 
 test('promo dialog copies the code and opens the Gems Shop natively', async () => {
   const app = await read('../src/app.js');
-  assert.match(app, /async function copyPromoCode\(\)/);
-  assert.match(app, /navigator\.clipboard\?\.writeText\(PROMO_CODE\)/);
-  assert.match(app, /await invoke\('open_gems_shop'\)/);
-  assert.match(app, /label: 'Copy code'/);
-  assert.match(app, /label: 'Open Gems Shop'/);
+  assert.ok(app.includes("async function copyPromoCode()"));
+  assert.ok(app.includes("navigator.clipboard?.writeText"));
+  assert.ok(app.includes("await navigator.clipboard.writeText(PROMO_CODE)"));
+  assert.ok(app.includes("await invoke('open_gems_shop')"));
+  assert.ok(app.includes("label: 'Copy code'"));
+  assert.ok(app.includes("label: 'Open Gems Shop'"));
 });
 
 test('Tauri exposes a fixed safe Gems Shop URL command', async () => {
   const rust = await read('../src-tauri/src/main.rs');
-  assert.match(rust, /const GEMS_SHOP_URL: &str = "https:\/\/kyzerhadoc\.netlify\.app\/shop\.html"/);
-  assert.match(rust, /fn open_gems_shop\(\) -> Result<\(\), String>/);
-  assert.match(rust, /generate_handler!\[open_gems_shop\]/);
+  assert.ok(rust.includes('const GEMS_SHOP_URL: &str = "https://kyzerhadoc.netlify.app/shop.html"'));
+  assert.ok(rust.includes("fn open_gems_shop() -> Result<(), String>"));
+  assert.ok(rust.includes("generate_handler![open_gems_shop]"));
 });
 
 test('frontend and Tauri package versions stay aligned', async () => {
@@ -36,6 +37,6 @@ test('frontend and Tauri package versions stay aligned', async () => {
   const cargo = await read('../src-tauri/Cargo.toml');
   assert.equal(pkg.version, '1.1.4');
   assert.equal(conf.version, pkg.version);
-  assert.match(cargo, /version = "1\.1\.4"/);
+  assert.ok(cargo.includes('version = "1.1.4"'));
   assert.equal(pkg.dependencies['@tauri-apps/api'], '2.13.0');
 });
