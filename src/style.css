@@ -29,7 +29,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .brand-symbol, .brand-mark { display: grid; place-items: center; color: white; font-weight: 850; background: var(--gradient); box-shadow: 0 5px 18px #667bff3b; }
 
 /* Authentication */
-.auth-screen { position: relative; min-height: 100%; display: grid; place-items: center; padding: 24px 18px; background: radial-gradient(ellipse at 50% -12%, #596aff30, transparent 48%), radial-gradient(ellipse at 0% 100%, #9a65ff12, transparent 38%), var(--bg); }
+.auth-screen { position: relative; min-height: 100%; display: grid; place-items: center; overflow-y: auto; padding: 24px 18px; background: radial-gradient(ellipse at 50% -12%, #596aff30, transparent 48%), radial-gradient(ellipse at 0% 100%, #9a65ff12, transparent 38%), var(--bg); }
 .auth-screen > .window-controls { position: absolute; top: 0; right: 0; height: 42px; }
 .auth-card { width: min(390px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 13px; padding: 32px; border: 1px solid #344052; border-radius: 20px; background: linear-gradient(160deg, #171e2c, #111722 68%); box-shadow: 0 22px 80px #0008; }
 .brand-mark { width: 48px; height: 48px; border-radius: 15px; margin: 0 auto 2px; font-size: 25px; }
@@ -50,6 +50,18 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .secondary-button:hover { background: #283448; }
 .promo-button { border-color: #78613c; color: #ffdfa0; background: #302719; }
 .promo-button:hover { border-color: #d2a85a; color: #fff0c5; background: #3c2c17; }
+.promo-inline-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 14px; border: 1px solid #75603d; border-radius: 12px; background: linear-gradient(120deg, #302719, #1b202c 78%); }
+.promo-inline-info { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.promo-inline-eyebrow { color: #bba477; font-size: 9px; font-weight: 850; letter-spacing: 1.2px; }
+.promo-inline-reward { color: #ffdfa0; font-size: 13px; }
+.promo-inline-code { align-self: flex-start; color: #fff0c6; font-size: 16px; font-weight: 850; letter-spacing: .6px; user-select: text; overflow-wrap: anywhere; }
+.promo-inline-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.auth-card .promo-inline-card { flex-direction: column; align-items: stretch; gap: 10px; }
+.auth-card .promo-inline-info { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.auth-card .promo-inline-eyebrow { grid-column: 1 / -1; }
+.auth-card .promo-inline-code { font-size: 15px; }
+.auth-card .promo-inline-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.friends-overview > .promo-inline-card { margin-top: 14px; }
 .primary-button.wide { width: 100%; min-height: 44px; }
 .primary-button.small, .secondary-button.small { min-height: 32px; padding: 0 11px; font-size: 12px; }
 .text-button { color: #a9b8ff; background: transparent; padding: 5px; font-size: 12px; }
