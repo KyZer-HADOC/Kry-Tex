@@ -2,6 +2,17 @@
 
 Kry Tex is a **native Windows desktop application** for private text chat and voice with friends. It is built with Tauri 2 and displays locally packaged app files inside its own Windows window. It is not a website and is not hosted on the user's main site.
 
+## KyZer Gems promo
+
+Kry Tex includes a **💎 Promo** button on the sign-in screen and in the main app header.
+
+- **Promo code:** `KryTex-6514`
+- **Reward:** **300 Gems**
+- **Copy code** copies the promo to the clipboard.
+- **Open Gems Shop** opens the shop in your default browser.
+
+Sign in to your KyZer account on the Gems Shop page before redeeming. The code is for Kry Tex only. Jarvis also knows this code and can tell it to you when asked.
+
 ## Features
 
 - Email/password sign-up and login with a username

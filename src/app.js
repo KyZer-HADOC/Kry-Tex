@@ -1,9 +1,12 @@
 import { supabase, isSupabaseConfigured } from './supabase.js';
 import { Voice } from './voice.js';
+import { invoke } from '@tauri-apps/api/core';
 import './style.css';
 
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const root = $('#app');
+const PROMO_CODE = 'KryTex-6514';
+const PROMO_GEMS = 300;
 const state = {
   user: null, profile: null, friends: [], incoming: [], outgoing: [],
   conversations: [], members: {}, profiles: {}, online: {}, messages: [],
@@ -14,7 +17,7 @@ const state = {
 };
 
 const glyph = {
-  people: '♧', phone: '☎', logout: '↪', edit: '✎', trash: '⌫', send: '➤'
+  people: '♧', phone: '☎', logout: '↪', edit: '✎', trash: '⌫', send: '➤', close: '×'
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -127,7 +130,7 @@ function renderAuth(mode = 'login', notice = null) {
       el('div', { class: 'brand-mark' }, 'K'),
       el('div', { class: 'brand-title' }, 'Kry Tex'),
       el('h1', { class: 'auth-title' }, mode === 'login' ? 'Welcome back' : 'Create your account'),
-      status, guide, username, email, password, error, submit, switcher,
+      status, guide, username, email, password, error, submit, switcher, promoButton(),
       el('p', { class: 'auth-footer' }, 'Private chats. Clear voices. Nothing extra.')
     )
   ));
@@ -322,6 +325,14 @@ function conversationTitle(conversation) {
   }
   return conversation.name || 'Group chat';
 }
+function promoButton() {
+  return el('button', {
+    class: 'secondary-button small promo-button',
+    type: 'button',
+    title: 'Kry Tex promo code — 300 Gems',
+    onclick: renderPromoDialog
+  }, '💎 Promo');
+}
 function navButton(label, glyphText, active, action, badgeCount = 0) {
   return el('button', { class: `nav-item ${active ? 'active' : ''}`, onclick: action },
     el('span', { class: 'nav-glyph' }, glyphText), el('span', { class: 'nav-label' }, label),
@@ -399,7 +410,8 @@ function renderMain() {
         el('div', {}, el('h2', {}, 'Friends'), el('small', {}, 'Find people and start a conversation'))),
       el('div', { class: 'header-actions' },
         el('button', { class: 'primary-button small', onclick: renderAddFriendDialog }, '+ Add friend'),
-        el('button', { class: 'secondary-button small', onclick: renderGroupDialog }, 'New group'))
+        el('button', { class: 'secondary-button small', onclick: renderGroupDialog }, 'New group'),
+        promoButton())
     );
     state.mainContent.className = 'main-content friends-content';
     renderFriendsPage(); state.mainFooter.replaceChildren();
@@ -417,7 +429,7 @@ function renderMain() {
         el('small', {}, direct ? (state.online[otherId] ? 'Online now' : 'Direct message') : `${members.length} members`))),
     el('div', { class: 'header-actions' }, direct ? el('button', {
       class: 'icon-button call-button', title: 'Start voice call', onclick: () => inviteToCall(otherId, conversation.id)
-    }, glyph.phone) : null)
+    }, glyph.phone) : null, promoButton())
   );
   state.mainContent.className = 'main-content chat-content';
   renderMessages(); renderComposer();
@@ -620,6 +632,59 @@ function showDialog(title, body, buttons = []) {
       el('button', { class: button.primary ? 'primary-button' : 'secondary-button', onclick: async () => button.run(overlay) }, button.label)))
   );
   overlay.append(card); root.append(overlay); return overlay;
+}
+async function copyPromoCode() {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(PROMO_CODE);
+      return;
+    }
+  } catch {
+    // Fall back to the WebView clipboard command below.
+  }
+  const field = document.createElement('textarea');
+  field.value = PROMO_CODE;
+  field.setAttribute('readonly', '');
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand('copy');
+  field.remove();
+  if (!copied) throw new Error('Clipboard access was denied.');
+}
+function renderPromoDialog() {
+  const body = el('div', { class: 'dialog-body promo-dialog-body' },
+    el('p', { class: 'dialog-help' }, 'A little reward for using Kry Tex. This code is reserved for the Kry Tex app.'),
+    el('div', { class: 'promo-code-card' },
+      el('small', {}, 'KRY TEX PROMO CODE'),
+      el('strong', {}, PROMO_CODE),
+      el('span', {}, `${PROMO_GEMS} Gems`)
+    ),
+    el('p', { class: 'dialog-help' }, 'Sign in to your KyZer account on the Gems Shop, then redeem this code.')
+  );
+  return showDialog('KyZer Gems reward', body, [
+    {
+      label: 'Copy code',
+      run: async () => {
+        try { await copyPromoCode(); toast('Kry Tex promo code copied.'); }
+        catch { toast('Could not copy the code. Select it and copy manually.'); }
+      }
+    },
+    {
+      label: 'Open Gems Shop',
+      primary: true,
+      run: async overlay => {
+        try {
+          await invoke('open_gems_shop');
+          toast('Gems Shop opened in your browser.');
+          overlay.remove();
+        } catch (error) {
+          toast(`Could not open the Gems Shop: ${error?.message || error}`);
+        }
+      }
+    }
+  ]);
 }
 function renderAddFriendDialog() {
   const input = el('input', { placeholder: 'Search by username', maxlength: 24, autocomplete: 'off' });

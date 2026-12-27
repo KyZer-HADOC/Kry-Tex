@@ -25,7 +25,7 @@ on:
         description: Release tag (package version is controlled in package.json)
         type: string
         required: true
-        default: v1.1.3
+        default: v1.1.4
 
 concurrency:
   group: kry-tex-windows-${{ github.ref }}
@@ -50,6 +50,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Run promo wiring tests
+        run: npm test
       - name: Generate Kry Tex app icons
         run: npx tauri icon src-tauri/icons/kry-tex.svg
       - name: Build lightweight Windows setup
@@ -74,7 +76,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || 'v1.1.3' }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || 'v1.1.4' }}
         run: |
           $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if (-not $installer) { throw "Cannot publish: installer file is missing." }
@@ -82,5 +84,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:RELEASE_TAG $installer.FullName --clobber
           } else {
-            gh release create $env:RELEASE_TAG $installer.FullName --title "Kry Tex $($env:RELEASE_TAG)" --notes "Kry Tex 1.1.3 connects the desktop app to the existing KyZer Universal YouTube Uploader Supabase project, creates Kry Tex chat tables with RLS and Realtime authorization there, and provisions profiles only when a user enters Kry Tex. Existing YouTube Uploader and Cloud Transfer data/functions are kept separate and untouched. Metered TURN relay remains enabled for WebRTC voice. Kry Tex stays a lightweight native Windows desktop app using Tauri and the system Microsoft WebView2 runtime; the app UI is packaged locally and is not hosted as a website." --target $env:GITHUB_SHA --latest
+            gh release create $env:RELEASE_TAG $installer.FullName --title "Kry Tex $($env:RELEASE_TAG)" --notes "Kry Tex 1.1.4 adds an in-app KyZer Gems promo dialog with code KryTex-6514 (300 Gems), clipboard copy, and a native command to open the Gems Shop in the default browser. Existing chat, Supabase and WebRTC voice behaviour is unchanged." --target $env:GITHUB_SHA --latest
           }
