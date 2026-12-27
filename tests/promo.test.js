@@ -9,6 +9,11 @@ test('Kry Tex promo button is available on sign-in and main headers', async () =
   assert.ok(app.includes("const PROMO_CODE = 'KryTex-6514'"));
   assert.ok(app.includes("const PROMO_GEMS = 300"));
   assert.ok(app.includes("function promoButton()"));
+  assert.ok(app.includes("function promoInlineCard()"));
+  assert.ok(app.includes("promo-inline-card"));
+  assert.ok(app.includes("promo-inline-code"));
+  assert.ok(app.includes("Copy code"));
+  assert.ok(app.includes("Open Gems Shop"));
   assert.ok(app.includes("promoButton(),"));
   assert.ok(app.includes("function renderPromoDialog()"));
   assert.ok((app.match(/promoButton\(\)/g) || []).length >= 3);
@@ -35,8 +40,15 @@ test('frontend and Tauri package versions stay aligned', async () => {
   const pkg = JSON.parse(await read('../package.json'));
   const conf = JSON.parse(await read('../src-tauri/tauri.conf.json'));
   const cargo = await read('../src-tauri/Cargo.toml');
-  assert.equal(pkg.version, '1.1.4');
+  assert.equal(pkg.version, '1.1.5');
   assert.equal(conf.version, pkg.version);
-  assert.ok(cargo.includes('version = "1.1.4"'));
+  assert.ok(cargo.includes('version = "1.1.5"'));
   assert.equal(pkg.dependencies['@tauri-apps/api'], '2.13.0');
+});
+
+test('promo code is visibly restored on sign-in and Friends screens', async () => {
+  const app = await read('../src/app.js');
+  assert.ok(app.includes('status, guide, promoInlineCard(), username'));
+  assert.ok(app.includes('    promoInlineCard(),'));
+  assert.ok(app.includes('function renderPromoDialog()'));
 });
