@@ -130,7 +130,7 @@ function renderAuth(mode = 'login', notice = null) {
       el('div', { class: 'brand-mark' }, 'K'),
       el('div', { class: 'brand-title' }, 'Kry Tex'),
       el('h1', { class: 'auth-title' }, mode === 'login' ? 'Welcome back' : 'Create your account'),
-      status, guide, username, email, password, error, submit, switcher, promoButton(),
+      status, guide, promoInlineCard(), username, email, password, error, submit, switcher, promoButton(),
       el('p', { class: 'auth-footer' }, 'Private chats. Clear voices. Nothing extra.')
     )
   ));
@@ -329,9 +329,39 @@ function promoButton() {
   return el('button', {
     class: 'secondary-button small promo-button',
     type: 'button',
-    title: 'Kry Tex promo code — 300 Gems',
+    title: 'View the Kry Tex Gems promo reward',
     onclick: renderPromoDialog
-  }, '💎 Promo');
+  }, '💎 Promo code');
+}
+function promoInlineCard() {
+  const copyButton = el('button', {
+    class: 'secondary-button small',
+    type: 'button',
+    onclick: async () => {
+      try { await copyPromoCode(); toast('Kry Tex promo code copied.'); }
+      catch { toast('Could not copy the code. Select it and copy manually.'); }
+    }
+  }, 'Copy code');
+  const shopButton = el('button', {
+    class: 'primary-button small',
+    type: 'button',
+    onclick: async () => {
+      try {
+        await invoke('open_gems_shop');
+        toast('Gems Shop opened in your browser.');
+      } catch (error) {
+        toast('Could not open the Gems Shop: ' + (error?.message || error));
+      }
+    }
+  }, 'Open Gems Shop');
+  return el('section', { class: 'promo-inline-card', 'aria-label': 'Kry Tex promo code' },
+    el('div', { class: 'promo-inline-info' },
+      el('small', { class: 'promo-inline-eyebrow' }, 'KYZER GEMS REWARD'),
+      el('strong', { class: 'promo-inline-reward' }, '300 Gems'),
+      el('span', { class: 'promo-inline-code' }, PROMO_CODE)
+    ),
+    el('div', { class: 'promo-inline-actions' }, copyButton, shopButton)
+  );
 }
 function navButton(label, glyphText, active, action, badgeCount = 0) {
   return el('button', { class: `nav-item ${active ? 'active' : ''}`, onclick: action },
@@ -468,6 +498,7 @@ function renderFriendsPage() {
         el('p', {}, 'Pick a friend, send a message, or jump into a voice room.')),
       el('div', { class: 'welcome-orbit' }, el('span', {}, 'K'))
     ),
+    promoInlineCard(),
     state.incoming.length ? el('section', { class: 'people-section' },
       el('div', { class: 'section-title' }, el('h3', {}, 'Friend requests'), el('span', {}, state.incoming.length)), ...incoming) : null,
     state.outgoing.length ? el('section', { class: 'people-section' },
