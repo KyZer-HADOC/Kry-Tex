@@ -6,12 +6,11 @@ Kry Tex is a **native Windows desktop application** for private text chat and vo
 
 Kry Tex includes a **💎 Promo** button on the sign-in screen and in the main app header.
 
-- **Promo code:** `KryTex-6514`
-- **Reward:** **300 Gems**
+- The in-app reward card displays the Kry Tex promo code and the **300 Gems** reward.
 - **Copy code** copies the promo to the clipboard.
 - **Open Gems Shop** opens the shop in your default browser.
 
-Sign in to your KyZer account on the Gems Shop page before redeeming. The code is for Kry Tex only. Jarvis also knows this code and can tell it to you when asked.
+Sign in to your KyZer account on the Gems Shop page before redeeming. The promo is intended for Kry Tex users.
 
 ## Features
 
